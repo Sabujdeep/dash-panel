@@ -8,6 +8,9 @@ import {
   Typography,
   Divider,
 } from "@mui/material";
+import bcrypt from "bcryptjs";
+import Cookies from "js-cookie";
+import { useNavigate } from "react-router-dom";
 
 export default function SignUp() {
   const [name, setName] = useState("");
@@ -15,7 +18,9 @@ export default function SignUp() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!name || !email || !password) {
@@ -33,27 +38,34 @@ export default function SignUp() {
       return;
     }
 
+    const existingUser = Cookies.get("user");
+    if (existingUser) {
+      const parsedUser = JSON.parse(existingUser);
+      if (parsedUser.email === email) {
+        setError("User already exists");
+        return;
+      }
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const userData = {
+      name,
+      email,
+      hashedPassword,
+    };
+
+    // Store user in cookie (7 days)
+    Cookies.set("user", JSON.stringify(userData), { expires: 7 });
+
     setError("");
-    console.log({ name, email, password });
+    navigate("/signin");
   };
 
   return (
     <Container maxWidth="sm">
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <Card
-          sx={{
-            width: "100%",
-            p: 4,
-            boxShadow: 4,
-            borderRadius: 2,
-          }}
-        >
+      <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center" }}>
+        <Card sx={{ width: "100%", p: 4 }}>
           <Typography variant="h4" textAlign="center" mb={2}>
             Sign Up
           </Typography>
@@ -71,7 +83,6 @@ export default function SignUp() {
 
             <TextField
               label="Email"
-              type="email"
               fullWidth
               margin="normal"
               value={email}
@@ -88,19 +99,27 @@ export default function SignUp() {
             />
 
             {error && (
-              <Typography color="error" variant="body2" mt={1}>
+              <Typography color="error" mt={1}>
                 {error}
               </Typography>
             )}
 
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              sx={{ mt: 3 }}
-            >
+            <Button type="submit" fullWidth variant="contained" sx={{ mt: 3 }}>
               Sign Up
             </Button>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <Typography textAlign="Right" mt={2}>
+                Already have an account?
+              </Typography>
+
+              <Button
+                variant="outlined"
+                sx={{ mt: 1, marginLeft: "auto" }}
+                onClick={() => navigate("/signin")}
+              >
+                Sign In
+              </Button>
+            </div>
           </Box>
         </Card>
       </Box>

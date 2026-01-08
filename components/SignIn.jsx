@@ -8,46 +8,51 @@ import {
   Typography,
   Divider,
 } from "@mui/material";
+import bcrypt from "bcryptjs";
+import Cookies from "js-cookie";
+import { useNavigate } from "react-router-dom";
 
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const handleSubmit = (e) => {
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!email || !password) {
-      setError("Email and password are required");
+    const storedUser = Cookies.get("user");
+    if (!storedUser) {
+      setError("No user found. Please sign up.");
       return;
     }
 
-    if (!/\S+@\S+\.\S+/.test(email)) {
-      setError("Enter a valid email");
+    const user = JSON.parse(storedUser);
+
+    if (user.email !== email) {
+      setError("Invalid email or password");
       return;
     }
+
+    const isMatch = await bcrypt.compare(password, user.hashedPassword);
+    if (!isMatch) {
+      setError("Invalid email or password");
+      return;
+    }
+
+    // Auth success
+    Cookies.set("isAuthenticated", "true", { expires: 1 });
+    Cookies.set("loggedInUser", email, { expires: 1 });
 
     setError("");
-    console.log({ email, password });
+    navigate("/");
   };
 
   return (
     <Container maxWidth="sm">
-      <Box
-        sx={{
-          minHeight: "100vh",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <Card
-          sx={{
-            width: "100%",
-            p: 4,
-            boxShadow: 4,
-            borderRadius: 2,
-          }}
-        >
+      <Box sx={{ minHeight: "100vh", display: "flex", alignItems: "center" }}>
+        <Card sx={{ width: "100%", p: 4 }}>
           <Typography variant="h4" textAlign="center" mb={2}>
             Sign In
           </Typography>
@@ -57,7 +62,6 @@ export default function SignIn() {
           <Box component="form" onSubmit={handleSubmit}>
             <TextField
               label="Email"
-              type="email"
               fullWidth
               margin="normal"
               value={email}
@@ -74,19 +78,27 @@ export default function SignIn() {
             />
 
             {error && (
-              <Typography color="error" variant="body2" mt={1}>
+              <Typography color="error" mt={1}>
                 {error}
               </Typography>
             )}
 
-            <Button
-              type="submit"
-              variant="contained"
-              fullWidth
-              sx={{ mt: 3 }}
-            >
+            <Button type="submit" fullWidth variant="contained" sx={{ mt: 3 }}>
               Sign In
             </Button>
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <Typography textAlign="Right" mt={2}>
+                Don't have an account?
+              </Typography>
+
+              <Button
+                variant="outlined"
+                sx={{ mt: 1, marginLeft: "auto" }}
+                onClick={() => navigate("/signup")}
+              >
+                Sign In
+              </Button>
+            </div>
           </Box>
         </Card>
       </Box>
